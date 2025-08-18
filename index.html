@@ -1,54 +1,130 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Google Sheet Live Dashboard</title>
+  <meta charset="UTF-8">
+  <title>School Air Quality Dashboard</title>
   <style>
     body {
+      margin: 0;
       font-family: Arial, sans-serif;
-      background: #f5f7fa;
-      margin: 0;
-      padding: 0;
+      background: #f4f6f9;
+      color: #333;
     }
+
     header {
+      background: url("SchoolImage1.jpeg") no-repeat center center/cover;
+      height: 250px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0);
+    }
+
+    .header-content {
+      position: relative;
       text-align: center;
-      background: #0077b6;
       color: white;
-      padding: 20px;
     }
-    h1 {
+
+    .header-content img {
+      width: 100px;
+      margin-bottom: 10px;
+    }
+
+    .header-content h1 {
       margin: 0;
+      font-size: 28px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
     }
-    .grid {
+
+    main {
+      padding: 20px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
       gap: 20px;
-      padding: 20px;
     }
+
     .chart-card {
-      background: white;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .chart-card h2 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
       padding: 15px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      background: #2c3e50;
+      color: white;
+      margin-top: 20px;
     }
   </style>
 </head>
 <body>
+  <!-- Header with logo + school name -->
   <header>
-    <h1>Air Quality Dashboard</h1>
-    <p>Live Data</p>
+    <div class="header-content">
+      <img src="Logo.png" alt="School Logo">
+      <h1>Sekolah Menengah Kebangsaan Sindumin</h1>
+      <h2><b>Air Quality Monitoring Dashboard</b></h2>
+    </div>
   </header>
 
-  <div class="grid">
-    <div class="chart-card"><canvas id="tempChart"></canvas></div>
-    <div class="chart-card"><canvas id="humidityChart"></canvas></div>
-    <div class="chart-card"><canvas id="no2Chart"></canvas></div>
-    <div class="chart-card"><canvas id="so2Chart"></canvas></div>
-    <div class="chart-card"><canvas id="coChart"></canvas></div>
-    <div class="chart-card"><canvas id="o3Chart"></canvas></div>
-    <div class="chart-card"><canvas id="pm25Chart"></canvas></div>
-    <div class="chart-card"><canvas id="pm10Chart"></canvas></div>
-  </div>
+  <!-- Dashboard charts -->
+  <main>
+    <div class="chart-card">
+      <h2>Temperature</h2>
+      <canvas id="tempChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>Humidity</h2>
+      <canvas id="humidityChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>NO₂</h2>
+      <canvas id="no2Chart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>CO</h2>
+      <canvas id="coChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>SO₂</h2>
+      <canvas id="so2Chart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>O₃</h2>
+      <canvas id="o3Chart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>PM2.5</h2>
+      <canvas id="pm25Chart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>PM10</h2>
+      <canvas id="pm10Chart"></canvas>
+    </div>
+  </main>
 
+  <footer>
+    © 2025 SMK Sindumin | Environmental Awareness Project
+  </footer>
+
+  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTu8HL8Pj0iY1tK4YbSF3rIxh61-AFe9s2ZWufXpXVzWuRBP7_5ie4dIJ4Z7sBXlnCoThkRsUZjCtgr/pub?gid=488901893&single=true&output=csv";
@@ -56,42 +132,30 @@
     async function fetchSheetData() {
       const response = await fetch(sheetUrl);
       const csvText = await response.text();
-      const rows = csvText.trim().split("\n").map(row => row.split(","));
+      const rows = csvText.trim().split("\n").map(r => r.split(","));
 
-      const timestamps = [];
-      const temp = [];
-      const no2 = [];
-      const co = [];
-      const so2 = [];
-      const o3 = [];
-      const humidity = [];
-      const pm25 = [];
-      const pm10 = [];
+      const labels = rows.slice(1).map(r => r[0]); // Timestamp
+      const temp = rows.slice(1).map(r => parseFloat(r[1]));
+      const no2 = rows.slice(1).map(r => parseFloat(r[2]));
+      const co = rows.slice(1).map(r => parseFloat(r[3]));
+      const so2 = rows.slice(1).map(r => parseFloat(r[4]));
+      const o3 = rows.slice(1).map(r => parseFloat(r[5]));
+      const humidity = rows.slice(1).map(r => parseFloat(r[6]));
+      const pm25 = rows.slice(1).map(r => parseFloat(r[7]));
+      const pm10 = rows.slice(1).map(r => parseFloat(r[8]));
 
-      for (let i = 1; i < rows.length; i++) {
-        timestamps.push(rows[i][0]);        // Timestamp
-        temp.push(parseFloat(rows[i][1]));  // temp
-        no2.push(parseFloat(rows[i][2]));   // no2
-        co.push(parseFloat(rows[i][3]));    // co
-        so2.push(parseFloat(rows[i][4]));   // so2
-        o3.push(parseFloat(rows[i][5]));    // O3
-        humidity.push(parseFloat(rows[i][6])); // humidity
-        pm25.push(parseFloat(rows[i][7]));  // Pm2.5
-        pm10.push(parseFloat(rows[i][8]));  // Pm10
-      }
-
-      renderChart("tempChart", "Temperature (°C)", timestamps, temp, "red");
-      renderChart("humidityChart", "Humidity (%)", timestamps, humidity, "blue");
-      renderChart("no2Chart", "NO₂ (ppb)", timestamps, no2, "orange");
-      renderChart("so2Chart", "SO₂ (ppb)", timestamps, so2, "purple");
-      renderChart("coChart", "CO (ppm)", timestamps, co, "brown");
-      renderChart("o3Chart", "O₃ (ppb)", timestamps, o3, "green");
-      renderChart("pm25Chart", "PM2.5 (µg/m³)", timestamps, pm25, "gray");
-      renderChart("pm10Chart", "PM10 (µg/m³)", timestamps, pm10, "black");
+      createChart("tempChart", "Temperature (°C)", labels, temp, "red");
+      createChart("humidityChart", "Humidity (%)", labels, humidity, "blue");
+      createChart("no2Chart", "NO₂ (ppm)", labels, no2, "green");
+      createChart("coChart", "CO (ppm)", labels, co, "orange");
+      createChart("so2Chart", "SO₂ (ppm)", labels, so2, "purple");
+      createChart("o3Chart", "O₃ (ppm)", labels, o3, "brown");
+      createChart("pm25Chart", "PM2.5 (µg/m³)", labels, pm25, "pink");
+      createChart("pm10Chart", "PM10 (µg/m³)", labels, pm10, "gray");
     }
 
-    function renderChart(id, label, labels, data, color) {
-      new Chart(document.getElementById(id), {
+    function createChart(canvasId, label, labels, data, color) {
+      new Chart(document.getElementById(canvasId), {
         type: "line",
         data: {
           labels: labels,
@@ -99,19 +163,10 @@
             label: label,
             data: data,
             borderColor: color,
-            backgroundColor: color + "55",
-            fill: true,
+            backgroundColor: color,
+            fill: false,
             tension: 0.3
           }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            legend: { display: true }
-          },
-          scales: {
-            x: { display: false }
-          }
         }
       });
     }
